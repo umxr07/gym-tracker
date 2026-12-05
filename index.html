@@ -1091,7 +1091,7 @@
       transform:
         translate(-50%, -50%);
     }
-  .connection-status { display:inline-flex; align-items:center; gap:6px; margin-top:12px; padding:5px 9px; border:1px solid var(--border); border-radius:999px; color:var(--muted); font-size:11px; }
+  .connection-status { display:flex; width:max-content; align-items:center; gap:6px; margin:18px auto 24px; padding:5px 9px; border:1px solid var(--border); border-radius:999px; color:var(--muted); font-size:11px; }
   .connection-status::before { content:""; width:7px; height:7px; border-radius:50%; background:#00e676; }
   body.offline .connection-status { color:#ffca68; border-color:#66512d; }
   body.offline .connection-status::before { background:#ffb020; }
@@ -1110,7 +1110,7 @@
       <p>
         Track your workouts. Build your body. Stay consistent.
       </p>
-      <div class="connection-status" id="connectionStatus" role="status" aria-live="polite">Checking offline support…</div>
+      
 
     </div>
 
@@ -1628,6 +1628,8 @@
 
   <div id="dragGhost"></div>
 
+
+  <div class="connection-status" id="connectionStatus" role="status" aria-live="polite">Checking offline support…</div>
 
   <script>
 
@@ -3448,6 +3450,8 @@
 </body>
 
 </html>
+
+
 
 
 
