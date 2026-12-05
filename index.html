@@ -1110,7 +1110,7 @@
       <p>
         Track your workouts. Build your body. Stay consistent.
       </p>
-      <div class="connection-status" id="connectionStatus" role="status" aria-live="polite">Online · offline access ready</div>
+      <div class="connection-status" id="connectionStatus" role="status" aria-live="polite">Checking offline support…</div>
 
     </div>
 
@@ -1766,8 +1766,9 @@
           "Lock calendar"
         );
 
-        editStatusText.textContent =
-          "Edit mode enabled";
+        editStatusText.textContent = navigator.onLine
+          ? "Edit mode enabled · saved on this device"
+          : "Edit mode enabled · offline changes saved on this device";
 
       } else {
 
@@ -3421,15 +3422,32 @@
     function updateConnectionStatus() {
       const offline = !navigator.onLine;
       document.body.classList.toggle("offline", offline);
-      connectionStatus.textContent = offline ? "Offline · changes saved on this device" : "Online · offline access ready";
+      connectionStatus.textContent = offline
+        ? "Offline · changes saved on this device"
+        : ("serviceWorker" in navigator ? "Online · checking offline access…" : "Online · offline reload unavailable");
+      if (editMode) editStatusText.textContent = offline
+        ? "Edit mode enabled · offline changes saved on this device"
+        : "Edit mode enabled · saved on this device";
     }
     window.addEventListener("online", updateConnectionStatus);
     window.addEventListener("offline", updateConnectionStatus);
     updateConnectionStatus();
+    if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+      window.addEventListener("load", async () => {
+        try {
+          await navigator.serviceWorker.register("./sw.js");
+          await navigator.serviceWorker.ready;
+          connectionStatus.textContent = navigator.onLine ? "Online · offline access ready" : "Offline · changes saved on this device";
+        } catch (error) {
+          connectionStatus.textContent = navigator.onLine ? "Online · offline setup failed" : "Offline · changes saved on this device";
+        }
+      });
+    }
   </script>
 
 </body>
 
 </html>
+
 
 
