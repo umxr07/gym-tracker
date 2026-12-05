@@ -1091,13 +1091,12 @@
       transform:
         translate(-50%, -50%);
     }
+  .connection-status { display:inline-flex; align-items:center; gap:6px; margin-top:12px; padding:5px 9px; border:1px solid var(--border); border-radius:999px; color:var(--muted); font-size:11px; }
+  .connection-status::before { content:""; width:7px; height:7px; border-radius:50%; background:#00e676; }
+  body.offline .connection-status { color:#ffca68; border-color:#66512d; }
+  body.offline .connection-status::before { background:#ffb020; }
   </style>
 </head>
-<script type="module">
-  import { inject } from "https://esm.sh/@vercel/analytics";
-  inject();
-</script>
-
 <body>
 
   <div class="container">
@@ -1111,6 +1110,7 @@
       <p>
         Track your workouts. Build your body. Stay consistent.
       </p>
+      <div class="connection-status" id="connectionStatus" role="status" aria-live="polite">Online · offline access ready</div>
 
     </div>
 
@@ -3417,8 +3417,19 @@
 
     renderCalendar();
 
+    const connectionStatus = document.getElementById("connectionStatus");
+    function updateConnectionStatus() {
+      const offline = !navigator.onLine;
+      document.body.classList.toggle("offline", offline);
+      connectionStatus.textContent = offline ? "Offline · changes saved on this device" : "Online · offline access ready";
+    }
+    window.addEventListener("online", updateConnectionStatus);
+    window.addEventListener("offline", updateConnectionStatus);
+    updateConnectionStatus();
   </script>
 
 </body>
 
 </html>
+
+
