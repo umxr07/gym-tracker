@@ -34,7 +34,7 @@ self.addEventListener("fetch", event => {
           }
           return response;
         })
-        .catch(async () => (await caches.match(request)) || (await caches.match(APP_URL))
+        .catch(async () => (await caches.match(request)) || (await caches.match(APP_URL)))
     );
     return;
   }
@@ -43,3 +43,4 @@ self.addEventListener("fetch", event => {
     caches.match(request).then(cached => cached || fetch(request))
   );
 });
+
