@@ -401,7 +401,7 @@ body:not(.edit-mode) .edit-btn {
 }
 
 .workout-tag.pop-in {
-    animation: tag-pop .4s cubic-bezier(.34, 1.56, .64, 1);
+    animation: tag-pop .25s cubic-bezier(.34, 1.56, .64, 1);
 }
 
 @keyframes tag-pop {
@@ -415,4 +415,8 @@ body:not(.edit-mode) .edit-btn {
     .workout-tag.pop-in {
         animation: none;
     }
+}
+
+.calendar .weekday {
+  border: 1px solid #732100;
 }
