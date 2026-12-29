@@ -11,6 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
+
   <link
     href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap"
     rel="stylesheet">
@@ -2352,7 +2353,8 @@
       */
 
       refreshDay(dayNumber);
-      
+
+
       document
         .querySelector(`.day[data-day="${dayNumber}"] .workout-tag[data-muscle="${muscle}"]`)
         ?.classList.add("pop-in");
@@ -3312,7 +3314,14 @@
 
       });
 
+    function slideCalendar(direction) {
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
+      calendar.animate([
+        { transform: `translateX(${direction * 40}px)`, opacity: 0 },
+        { transform: "translateX(0)", opacity: 1 }
+      ], { duration: 250, easing: "ease-out" });
+    }
     /* =========================
        PREVIOUS MONTH
     ========================= */
@@ -3341,6 +3350,8 @@
 
           renderCalendar();
 
+          renderCalendar();
+          slideCalendar(-1);
         }
       );
 
@@ -3373,6 +3384,8 @@
 
           renderCalendar();
 
+          renderCalendar();
+          slideCalendar(1);
         }
       );
 
@@ -3518,6 +3531,41 @@
       }
     });
     renderCustomMuscles();
+
+    /* =========================
+   MUSCLE FOCUS
+========================= */
+    const focusStyle = document.createElement("style");
+    document.head.appendChild(focusStyle);
+    let focusedMuscle = null;
+
+    function setFocus(id) {
+      focusedMuscle = id;
+      const base = `
+    body:not(.edit-mode) .muscle { cursor: pointer; }
+    .calendar .day, .calendar .workout-tag { transition: opacity .25s, filter .25s; }`;
+
+      focusStyle.textContent = !id ? base : base + `
+    .calendar .day:not(.empty):not(:has([data-muscle="${id}"])) { opacity: .25; filter: blur(1px); }
+    .calendar .day:has([data-muscle="${id}"]) { border-color: #ff6a2f; }
+    .calendar .workout-tag:not([data-muscle="${id}"]) { opacity: .2; filter: blur(1.5px); }
+    body:not(.edit-mode) .muscle[data-muscle="${id}"] { opacity: 1; outline: 2px solid var(--c); outline-offset: 2px; }`;
+    }
+
+    musclePicker.addEventListener("click", event => {
+      const box = event.target.closest(".muscle");
+      if (!box || editMode) return;
+
+      const id = box.dataset.muscle;
+      setFocus(focusedMuscle === id ? null : id);
+    });
+
+    // Clear the highlight when editing or managing groups
+    editBtn.addEventListener("click", () => setFocus(null));
+    document.getElementById("manageCustomMuscles")
+      .addEventListener("click", () => setFocus(null));
+
+    setFocus(null);
 
     /* =========================
        START APP
