@@ -1357,19 +1357,7 @@
       <div class="custom-muscle-note">Each new group gets a random color. Manage groups anytime.</div>
       <div id="customMuscleFeedback" class="custom-muscle-note" role="status" aria-live="polite"></div>
 
-      <div class="instructions">
 
-        <strong>Edit Mode:</strong>
-        Click the pencil icon on the calendar to unlock editing.
-
-        <br>
-
-        <span class="mobile-help">
-          📱 On mobile: drag a muscle onto a day,
-          or tap a muscle then tap a day.
-        </span>
-
-      </div>
 
     </div>
 
@@ -1730,16 +1718,21 @@
 
     <!-- RESET -->
 
+    <!-- RESET -->
     <div class="section">
-
       <div class="actions">
+        <div class="instructions">
+          <strong>Edit Mode:</strong>
+          Click the + button on the calendar to unlock editing.
+          <br>
+          <span class="mobile-help">
+            📱 On mobile: drag a muscle onto a day,
+            or tap a muscle then tap a day.
+          </span>
+        </div>
 
-        <button id="resetBtn">
-          Reset month
-        </button>
-
+        <button id="resetBtn">Reset month</button>
       </div>
-
     </div>
 
   </div>
@@ -2359,6 +2352,10 @@
       */
 
       refreshDay(dayNumber);
+      
+      document
+        .querySelector(`.day[data-day="${dayNumber}"] .workout-tag[data-muscle="${muscle}"]`)
+        ?.classList.add("pop-in");
 
 
       updateProgress();
