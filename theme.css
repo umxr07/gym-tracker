@@ -381,3 +381,38 @@ body:not(.edit-mode) .edit-btn {
         animation: none !important;
     }
 }
+
+.actions {
+    margin-top: 0;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.actions .instructions {
+    flex: 1;
+    min-width: 220px;
+    margin-top: 0;
+}
+
+#resetBtn {
+    margin-left: auto;
+}
+
+.workout-tag.pop-in {
+    animation: tag-pop .4s cubic-bezier(.34, 1.56, .64, 1);
+}
+
+@keyframes tag-pop {
+    from {
+        transform: scale(0);
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .workout-tag.pop-in {
+        animation: none;
+    }
+}
