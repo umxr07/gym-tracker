@@ -410,6 +410,48 @@
       padding: 9px 16px;
     }
 
+    .day-picker-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 9px;
+    }
+
+    .day-option {
+      --c: var(--muted);
+      padding: 13px 10px;
+      color: var(--c);
+      background: color-mix(in srgb, var(--c) 8%, transparent);
+      border: 1px solid color-mix(in srgb, var(--c) 35%, transparent);
+      border-radius: var(--radius-sm);
+      font: 600 14px Inter, sans-serif;
+      overflow-wrap: anywhere;
+      cursor: pointer;
+    }
+
+    .day-option[aria-pressed="true"] {
+      background: color-mix(in srgb, var(--c) 28%, transparent);
+      border-color: var(--c);
+      box-shadow: 0 0 16px color-mix(in srgb, var(--c) 35%, transparent);
+    }
+
+    .day-option[aria-pressed="true"]::before {
+      content: "✓ ";
+    }
+
+    .day-picker-footer {
+      gap: 9px;
+    }
+
+    .focus-note {
+      margin-top: 10px;
+      color: var(--text);
+      font-size: 12px;
+    }
+
+    .focus-note:empty {
+      display: none;
+    }
+
     .muscle-manager-empty {
       color: var(--muted-2);
       font-size: 13px;
@@ -755,7 +797,18 @@
     }
 
     body:not(.edit-mode) .workout-tag {
-      cursor: default;
+      cursor: pointer;
+    }
+
+    /* Slightly larger tap area for the small tags */
+    .workout-tag {
+      position: relative;
+    }
+
+    .workout-tag::after {
+      content: "";
+      position: absolute;
+      inset: -3px;
     }
 
     .workout-tag:hover {
@@ -1351,6 +1404,7 @@
         </div>
 
       </div>
+      <div id="focusNote" class="focus-note" role="status" aria-live="polite"></div>
       <div class="custom-muscle-tools">
         <input id="customMuscleName" type="text" maxlength="24" placeholder="Custom muscle group name">
         <button id="addCustomMuscle" type="button">+ Add group</button>
@@ -1378,6 +1432,25 @@
         <div id="muscleManagerList" class="muscle-manager-list"></div>
         <footer class="muscle-modal-footer"><button type="button" id="closeMuscleManager"
             class="muscle-modal-done">Done</button></footer>
+      </section>
+    </div>
+
+    <!-- DAY PICKER -->
+    <div id="dayPickerModal" class="muscle-modal" aria-hidden="true">
+      <div class="muscle-modal-backdrop" data-close-day-picker></div>
+      <section class="muscle-modal-panel" role="dialog" aria-modal="true" aria-labelledby="dayPickerTitle">
+        <header class="muscle-modal-header">
+          <div>
+            <h2 id="dayPickerTitle">Workout</h2>
+            <p>Select every muscle group you trained.</p>
+          </div>
+          <button type="button" class="muscle-modal-close" data-close-day-picker aria-label="Close">×</button>
+        </header>
+        <div id="dayPickerList" class="day-picker-list"></div>
+        <footer class="muscle-modal-footer day-picker-footer">
+          <button type="button" class="day-option" data-close-day-picker>Cancel</button>
+          <button type="button" id="dayPickerOk" class="muscle-modal-done">OK</button>
+        </footer>
       </section>
     </div>
 
@@ -1725,11 +1798,10 @@
       <div class="actions">
         <div class="instructions">
           <strong>Edit Mode:</strong>
-          Click the + button on the calendar to unlock editing.
+          Click the + button on the calendar, then tap a day, pick the muscle groups and press OK.
           <br>
           <span class="mobile-help">
-            📱 On mobile: drag a muscle onto a day,
-            or tap a muscle then tap a day.
+            Tap a muscle group to see the days you trained it. Tap it again to show all days.
           </span>
         </div>
 
@@ -1851,6 +1923,8 @@
     let touchMuscle = null;
 
     let touchDragging = false;
+
+    let suppressMuscleClick = false;
 
     let touchStartX = 0;
 
@@ -2235,37 +2309,24 @@
 
 
       /* =========================
-         MOBILE TAP
+         TAP DAY: PICK MUSCLES
       ========================= */
 
       day.addEventListener(
         "click",
         event => {
 
-          if (!editMode) return;
-
-
-          if (
-            event.target.closest(
-              ".workout-tag"
-            )
-          ) {
-
+          if (editMode) {
+            openDayPicker(dayNumber);
             return;
-
           }
 
+          /* Locked: tapping a tag highlights that muscle's days */
+          const tag = event.target.closest(".workout-tag");
+          if (!tag) return;
 
-          if (selectedMuscle) {
-
-            addWorkout(
-              dayNumber,
-              selectedMuscle
-            );
-
-            clearSelectedMuscle();
-
-          }
+          const id = tag.dataset.muscle;
+          setFocus(focusedMuscle === id ? null : id);
 
         }
       );
@@ -2510,19 +2571,6 @@
 
       tag.dataset.muscle = muscle;
       tag.textContent = muscles[muscle].name;
-      tag.title = editMode ? "Click to remove" : "Calendar locked";
-
-      tag.addEventListener("click", event => {
-
-        event.stopPropagation();
-
-        if (!editMode) return;
-
-        shatter(tag); // runs the falling dots
-
-        removeWorkout(Number(day.dataset.day), muscle);
-
-      });
 
       workouts.appendChild(tag);
 
@@ -3145,36 +3193,8 @@
       }
 
 
-      /*
-        NORMAL TAP
-
-        Select muscle first.
-      */
-
-      else if (!touchDragging) {
-
-        clearSelectedMuscle();
-
-
-        selectedMuscle =
-          touchMuscle;
-
-
-        const box =
-          document.querySelector(
-            `.muscle[data-muscle="${touchMuscle}"]`
-          );
-
-
-        if (box) {
-
-          box.classList.add(
-            "selected"
-          );
-
-        }
-
-      }
+      /* A finished drag must not also count as a tap. */
+      if (touchDragging) suppressMuscleClick = true;
 
 
       dragGhost.style.display =
@@ -3450,10 +3470,6 @@
 
     /* ========================= */
     const musclePicker = document.querySelector(".muscle-boxes");
-    musclePicker.addEventListener("click", e => {
-      const box = e.target.closest(".muscle.custom"); if (!box || !editMode) return;
-      clearSelectedMuscle(); selectedMuscle = box.dataset.muscle; box.classList.add("selected");
-    });
     musclePicker.addEventListener("dragstart", e => {
       const box = e.target.closest(".muscle.custom"); if (!box) return;
       if (!editMode) { e.preventDefault(); return; }
@@ -3538,24 +3554,32 @@
 ========================= */
     const focusStyle = document.createElement("style");
     document.head.appendChild(focusStyle);
+    const focusNote = document.getElementById("focusNote");
     let focusedMuscle = null;
 
     function setFocus(id) {
       focusedMuscle = id;
       const base = `
-    body:not(.edit-mode) .muscle { cursor: pointer; }
+    body .muscle, body:not(.edit-mode) .muscle { cursor: pointer; opacity: 1; }
     .calendar .day, .calendar .workout-tag { transition: opacity .25s, filter .25s; }`;
 
       focusStyle.textContent = !id ? base : base + `
-    .calendar .day:not(.empty):not(:has([data-muscle="${id}"])) { opacity: .25; filter: blur(1px); }
+    .calendar .day:not(.empty):not(:has([data-muscle="${id}"])) { opacity: .25; filter: blur(2px); }
     .calendar .day:has([data-muscle="${id}"]) { border-color: #ff6a2f; }
     .calendar .workout-tag:not([data-muscle="${id}"]) { opacity: .2; filter: blur(1.5px); }
-    body:not(.edit-mode) .muscle[data-muscle="${id}"] { opacity: 1; outline: 2px solid var(--c); outline-offset: 2px; }`;
+    body .muscle[data-muscle="${id}"] { outline: 2px solid var(--c); outline-offset: 2px; }`;
+
+      focusNote.textContent = id && muscles[id]
+        ? `Showing ${muscles[id].name} days. Tap ${muscles[id].name} again to show all.`
+        : "";
     }
+
+    musclePicker.addEventListener("pointerdown", () => { suppressMuscleClick = false; });
 
     musclePicker.addEventListener("click", event => {
       const box = event.target.closest(".muscle");
-      if (!box || editMode) return;
+      if (!box) return;
+      if (suppressMuscleClick) { suppressMuscleClick = false; return; }
 
       const id = box.dataset.muscle;
       setFocus(focusedMuscle === id ? null : id);
@@ -3567,6 +3591,72 @@
       .addEventListener("click", () => setFocus(null));
 
     setFocus(null);
+
+    /* =========================
+       DAY PICKER
+    ========================= */
+    const dayPicker = document.getElementById("dayPickerModal");
+    const dayPickerList = document.getElementById("dayPickerList");
+    let pickerDay = null;
+
+    function openDayPicker(dayNumber) {
+      setFocus(null);
+      pickerDay = dayNumber;
+      const saved = workoutData[dayNumber] || [];
+
+      document.getElementById("dayPickerTitle").textContent =
+        new Date(viewedYear, viewedMonth, dayNumber)
+          .toLocaleDateString("default", { weekday: "long", day: "numeric", month: "long" });
+
+      dayPickerList.innerHTML = "";
+      Object.entries(muscles).forEach(([id, muscle]) => {
+        const option = document.createElement("button");
+        option.type = "button";
+        option.className = "day-option";
+        option.dataset.muscle = id;
+        option.textContent = muscle.name;
+        option.style.setProperty("--c", muscle.color || `var(--${id})`);
+        option.setAttribute("aria-pressed", String(saved.includes(id)));
+        option.addEventListener("click", () => {
+          option.setAttribute("aria-pressed", String(option.getAttribute("aria-pressed") !== "true"));
+        });
+        dayPickerList.appendChild(option);
+      });
+
+      dayPicker.classList.add("open");
+      dayPicker.setAttribute("aria-hidden", "false");
+    }
+
+    function closeDayPicker() {
+      pickerDay = null;
+      dayPicker.classList.remove("open");
+      dayPicker.setAttribute("aria-hidden", "true");
+    }
+
+    document.getElementById("dayPickerOk").addEventListener("click", () => {
+      if (pickerDay === null) return;
+
+      const picked = [...dayPickerList.querySelectorAll('[aria-pressed="true"]')]
+        .map(option => option.dataset.muscle);
+
+      // Same falling-dots effect for anything that was unticked
+      document.querySelectorAll(`.day[data-day="${pickerDay}"] .workout-tag`)
+        .forEach(tag => { if (!picked.includes(tag.dataset.muscle)) shatter(tag); });
+
+      if (picked.length) workoutData[pickerDay] = picked;
+      else delete workoutData[pickerDay];
+
+      saveData();
+      refreshDay(pickerDay);
+      updateProgress();
+      updateWeeklyStats();
+      updateMonthlyStats();
+      closeDayPicker();
+    });
+
+    dayPicker.querySelectorAll("[data-close-day-picker]")
+      .forEach(el => el.addEventListener("click", closeDayPicker));
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && pickerDay !== null) closeDayPicker(); });
 
     /* =========================
        START APP
