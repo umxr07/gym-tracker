@@ -146,12 +146,12 @@
 
       border-radius: var(--radius-sm);
 
-      cursor: grab;
+      cursor: pointer;
 
       user-select: none;
       -webkit-user-select: none;
 
-      touch-action: none;
+      touch-action: manipulation;
 
       background: color-mix(in srgb, var(--c) 10%, transparent);
       border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
@@ -167,14 +167,6 @@
 
       box-shadow:
         0 0 20px color-mix(in srgb, var(--c) 35%, transparent);
-    }
-
-    .muscle:active {
-      cursor: grabbing;
-    }
-
-    .muscle.dragging {
-      opacity: 0.4;
     }
 
     .muscle.selected {
@@ -1282,41 +1274,6 @@
       }
     }
 
-    /* =========================
-       MOBILE DRAG GHOST
-    ========================= */
-
-    #dragGhost {
-      position: fixed;
-
-      z-index: 99999;
-
-      pointer-events: none;
-
-      display: none;
-
-      padding: 10px 16px;
-
-      border-radius: 9px;
-
-      font-size: 13px;
-      font-weight: 600;
-
-      background:
-        rgba(17, 23, 34, 0.95);
-
-      border:
-        1px solid var(--legs);
-
-      color: var(--text);
-
-      box-shadow:
-        0 0 25px rgba(0, 170, 255, 0.35);
-
-      transform:
-        translate(-50%, -50%);
-    }
-
     .connection-status {
       display: flex;
       width: max-content;
@@ -1496,31 +1453,31 @@
 
       <div class="muscle-boxes">
 
-        <div class="muscle legs" draggable="true" data-muscle="legs">
+        <div class="muscle legs" data-muscle="legs">
           Legs
         </div>
 
-        <div class="muscle chest" draggable="true" data-muscle="chest">
+        <div class="muscle chest" data-muscle="chest">
           Chest
         </div>
 
-        <div class="muscle shoulders" draggable="true" data-muscle="shoulders">
+        <div class="muscle shoulders" data-muscle="shoulders">
           Shoulders
         </div>
 
-        <div class="muscle triceps" draggable="true" data-muscle="triceps">
+        <div class="muscle triceps" data-muscle="triceps">
           Triceps
         </div>
 
-        <div class="muscle back" draggable="true" data-muscle="back">
+        <div class="muscle back" data-muscle="back">
           Back
         </div>
 
-        <div class="muscle biceps" draggable="true" data-muscle="biceps">
+        <div class="muscle biceps" data-muscle="biceps">
           Biceps
         </div>
 
-        <div class="muscle all" draggable="true" data-muscle="all">
+        <div class="muscle all" data-muscle="all">
           All
         </div>
 
@@ -1817,11 +1774,6 @@
   </div>
 
 
-  <!-- MOBILE DRAG GHOST -->
-
-  <div id="dragGhost"></div>
-
-
   <div class="connection-status" id="connectionStatus" role="status" aria-live="polite">Checking offline support…</div>
 
   <script>
@@ -1882,8 +1834,6 @@
 
     let workoutData = {};
 
-    let selectedMuscle = null;
-
     let editMode = false;
     const CUSTOM_KEY = "neon-gym-custom-muscles";
     let customMuscles = [];
@@ -1897,7 +1847,7 @@
       registerCustom();
       customMuscles.forEach(g => {
         const el = document.createElement("div"); el.className = "muscle custom"; el.dataset.muscle = g.id;
-        el.draggable = true; el.textContent = g.name; el.style.setProperty("--c", g.color); picker.appendChild(el);
+        el.textContent = g.name; el.style.setProperty("--c", g.color); picker.appendChild(el);
       });
     }
 
@@ -1911,31 +1861,11 @@
     const weeklyStats =
       document.getElementById("weeklyStats");
 
-    const dragGhost =
-      document.getElementById("dragGhost");
-
     const editBtn =
       document.getElementById("editBtn");
 
     const editStatusText =
       document.getElementById("editStatusText");
-
-
-    /* =========================
-       MOBILE DRAG VARIABLES
-    ========================= */
-
-    let touchMuscle = null;
-
-    let touchDragging = false;
-
-    let suppressMuscleClick = false;
-
-    let touchStartX = 0;
-
-    let touchStartY = 0;
-
-    let currentDropDay = null;
 
 
     /* =========================
@@ -1981,7 +1911,6 @@
         editStatusText.textContent =
           "Calendar locked";
 
-        clearSelectedMuscle();
 
       }
 
@@ -2166,6 +2095,17 @@
     }
 
 
+    function animateDay(day) {
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+      day.animate([
+        { transform: "scale(1)", boxShadow: "0 0 0 0 rgba(0, 170, 255, 0.8)" },
+        { transform: "scale(0.88)", boxShadow: "0 0 0 3px rgba(0, 170, 255, 0.6)", offset: 0.35 },
+        { transform: "scale(1)", boxShadow: "0 0 0 9px rgba(0, 170, 255, 0)" }
+      ], { duration: 320, easing: "ease-out" });
+    }
+
+
     /* =========================
        CREATE DAY
     ========================= */
@@ -2247,73 +2187,6 @@
 
 
       /* =========================
-         DESKTOP DRAG OVER
-      ========================= */
-
-      day.addEventListener(
-        "dragover",
-        event => {
-
-          if (!editMode) return;
-
-          event.preventDefault();
-
-          day.classList.add(
-            "drag-over"
-          );
-
-        }
-      );
-
-
-      day.addEventListener(
-        "dragleave",
-        () => {
-
-          day.classList.remove(
-            "drag-over"
-          );
-
-        }
-      );
-
-
-      /* =========================
-         DESKTOP DROP
-      ========================= */
-
-      day.addEventListener(
-        "drop",
-        event => {
-
-          event.preventDefault();
-
-          day.classList.remove(
-            "drag-over"
-          );
-
-
-          if (!editMode) return;
-
-
-          const muscle =
-            event.dataTransfer
-              .getData("text/plain");
-
-
-          if (!muscles[muscle]) return;
-
-
-          addWorkout(
-            dayNumber,
-            muscle
-          );
-
-        }
-      );
-
-
-      /* =========================
          TAP DAY: PICK MUSCLES
       ========================= */
 
@@ -2321,8 +2194,11 @@
         "click",
         event => {
 
+          animateDay(day);
+
           if (editMode) {
-            openDayPicker(dayNumber);
+            /* short pause so the animation is seen before the popup */
+            setTimeout(() => { if (editMode) openDayPicker(dayNumber); }, 180);
             return;
           }
 
@@ -2338,100 +2214,6 @@
 
 
       calendar.appendChild(day);
-
-    }
-
-
-    /* =========================
-       ADD WORKOUT
-    ========================= */
-
-    function addWorkout(
-      dayNumber,
-      muscle
-    ) {
-
-      if (!editMode) return;
-
-      if (!muscles[muscle]) return;
-
-
-      /*
-        Always get the existing array.
-
-        This is the important fix.
-
-        Example:
-
-        Day 23:
-        ["back"]
-
-        Add biceps:
-
-        ["back", "biceps"]
-
-        Back is NEVER replaced.
-      */
-
-      if (
-        !Array.isArray(
-          workoutData[dayNumber]
-        )
-      ) {
-
-        workoutData[dayNumber] = [];
-
-      }
-
-
-      const dayWorkouts =
-        workoutData[dayNumber];
-
-
-      /*
-        Prevent duplicate muscle
-        on the same day.
-      */
-
-      if (
-        dayWorkouts.includes(muscle)
-      ) {
-
-        return;
-
-      }
-
-
-      /*
-        ADD instead of replacing.
-      */
-
-      dayWorkouts.push(muscle);
-
-
-      saveData();
-
-
-      /*
-        Re-render the day completely.
-
-        This guarantees that every existing
-        muscle stays visible.
-      */
-
-      refreshDay(dayNumber);
-
-
-      document
-        .querySelector(`.day[data-day="${dayNumber}"] .workout-tag[data-muscle="${muscle}"]`)
-        ?.classList.add("pop-in");
-
-
-      updateProgress();
-
-      updateWeeklyStats();
-
-      updateMonthlyStats();
 
     }
 
@@ -2894,452 +2676,6 @@
     }
 
 
-    /* =========================
-       DESKTOP DRAGGING
-    ========================= */
-
-    document
-      .querySelectorAll(".muscle")
-      .forEach(box => {
-
-        box.addEventListener(
-          "dragstart",
-          event => {
-
-            if (!editMode) {
-
-              event.preventDefault();
-
-              return;
-
-            }
-
-
-            event.dataTransfer.setData(
-              "text/plain",
-              box.dataset.muscle
-            );
-
-
-            box.classList.add(
-              "dragging"
-            );
-
-          }
-        );
-
-
-        box.addEventListener(
-          "dragend",
-          () => {
-
-            box.classList.remove(
-              "dragging"
-            );
-
-          }
-        );
-
-      });
-
-
-    /* =========================
-       MOBILE SELECTION
-    ========================= */
-
-    function clearSelectedMuscle() {
-
-      document
-        .querySelectorAll(
-          ".muscle.selected"
-        )
-        .forEach(box => {
-
-          box.classList.remove(
-            "selected"
-          );
-
-        });
-
-
-      selectedMuscle = null;
-
-    }
-
-
-    /* =========================
-       FIND DAY
-    ========================= */
-
-    function getDayFromPoint(
-      x,
-      y
-    ) {
-
-      const element =
-        document.elementFromPoint(
-          x,
-          y
-        );
-
-
-      if (!element) {
-        return null;
-      }
-
-
-      const day =
-        element.closest(
-          ".day"
-        );
-
-
-      if (
-        !day ||
-        day.classList.contains(
-          "empty"
-        )
-      ) {
-
-        return null;
-
-      }
-
-
-      return day;
-
-    }
-
-
-    /* =========================
-       START MOBILE DRAG
-    ========================= */
-
-    function startMobileDrag(
-      box,
-      event
-    ) {
-
-      if (!editMode) return;
-
-
-      touchMuscle =
-        box.dataset.muscle;
-
-
-      touchDragging = false;
-
-
-      touchStartX =
-        event.clientX;
-
-
-      touchStartY =
-        event.clientY;
-
-
-      currentDropDay = null;
-
-    }
-
-
-    /* =========================
-       MOVE MOBILE DRAG
-    ========================= */
-
-    function moveMobileDrag(
-      event
-    ) {
-
-      if (
-        !touchMuscle ||
-        !editMode
-      ) {
-
-        return;
-
-      }
-
-
-      const dx =
-        event.clientX -
-        touchStartX;
-
-
-      const dy =
-        event.clientY -
-        touchStartY;
-
-
-      const distance =
-        Math.sqrt(
-          dx * dx +
-          dy * dy
-        );
-
-
-      if (
-        distance > 8 &&
-        !touchDragging
-      ) {
-
-        touchDragging = true;
-
-
-        dragGhost.style.display =
-          "block";
-
-
-        dragGhost.textContent =
-          muscles[
-            touchMuscle
-          ].name;
-
-      }
-
-
-      if (!touchDragging) {
-        return;
-      }
-
-
-      event.preventDefault();
-
-
-      dragGhost.style.left =
-        `${event.clientX}px`;
-
-
-      dragGhost.style.top =
-        `${event.clientY}px`;
-
-
-      const day =
-        getDayFromPoint(
-          event.clientX,
-          event.clientY
-        );
-
-
-      document
-        .querySelectorAll(
-          ".day.mobile-target"
-        )
-        .forEach(d => {
-
-          d.classList.remove(
-            "mobile-target"
-          );
-
-        });
-
-
-      if (day) {
-
-        currentDropDay = day;
-
-        day.classList.add(
-          "mobile-target"
-        );
-
-      } else {
-
-        currentDropDay = null;
-
-      }
-
-    }
-
-
-    /* =========================
-       END MOBILE DRAG
-    ========================= */
-
-    function endMobileDrag(
-      event
-    ) {
-
-      if (!touchMuscle) {
-        return;
-      }
-
-
-      if (
-        !editMode
-      ) {
-
-        touchMuscle = null;
-
-        return;
-
-      }
-
-
-      /*
-        ACTUAL DRAG
-      */
-
-      if (
-        touchDragging &&
-        currentDropDay
-      ) {
-
-        const dayNumber =
-          Number(
-            currentDropDay.dataset.day
-          );
-
-
-        addWorkout(
-          dayNumber,
-          touchMuscle
-        );
-
-      }
-
-
-      /* A finished drag must not also count as a tap. */
-      if (touchDragging) suppressMuscleClick = true;
-
-
-      dragGhost.style.display =
-        "none";
-
-
-      document
-        .querySelectorAll(
-          ".day.mobile-target"
-        )
-        .forEach(day => {
-
-          day.classList.remove(
-            "mobile-target"
-          );
-
-        });
-
-
-      touchMuscle = null;
-
-      touchDragging = false;
-
-      currentDropDay = null;
-
-    }
-
-
-    /* =========================
-       POINTER EVENTS
-    ========================= */
-
-    document
-      .querySelectorAll(".muscle")
-      .forEach(box => {
-
-        box.addEventListener(
-          "pointerdown",
-          event => {
-
-            if (
-              !editMode
-            ) {
-
-              return;
-
-            }
-
-
-            if (
-              event.pointerType === "touch" ||
-              event.pointerType === "pen"
-            ) {
-
-              startMobileDrag(
-                box,
-                event
-              );
-
-
-              box.setPointerCapture(
-                event.pointerId
-              );
-
-            }
-
-          }
-        );
-
-
-        box.addEventListener(
-          "pointermove",
-          event => {
-
-            if (
-              event.pointerType === "touch" ||
-              event.pointerType === "pen"
-            ) {
-
-              moveMobileDrag(
-                event
-              );
-
-            }
-
-          }
-        );
-
-
-        box.addEventListener(
-          "pointerup",
-          event => {
-
-            if (
-              event.pointerType === "touch" ||
-              event.pointerType === "pen"
-            ) {
-
-              endMobileDrag(
-                event
-              );
-
-            }
-
-          }
-        );
-
-
-        box.addEventListener(
-          "pointercancel",
-          () => {
-
-            dragGhost.style.display =
-              "none";
-
-
-            touchMuscle = null;
-
-            touchDragging = false;
-
-            currentDropDay = null;
-
-
-            document
-              .querySelectorAll(
-                ".day.mobile-target"
-              )
-              .forEach(day => {
-
-                day.classList.remove(
-                  "mobile-target"
-                );
-
-              });
-
-          }
-        );
-
-      });
-
     function slideCalendar(direction) {
       if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
@@ -3372,7 +2708,6 @@
           }
 
 
-          clearSelectedMuscle();
 
           renderCalendar();
 
@@ -3406,7 +2741,6 @@
           }
 
 
-          clearSelectedMuscle();
 
           renderCalendar();
 
@@ -3465,7 +2799,6 @@
 
           workoutData = {};
 
-          clearSelectedMuscle();
 
           renderCalendar();
 
@@ -3475,12 +2808,6 @@
 
     /* ========================= */
     const musclePicker = document.querySelector(".muscle-boxes");
-    musclePicker.addEventListener("dragstart", e => {
-      const box = e.target.closest(".muscle.custom"); if (!box) return;
-      if (!editMode) { e.preventDefault(); return; }
-      e.dataTransfer.setData("text/plain", box.dataset.muscle); box.classList.add("dragging");
-    });
-    musclePicker.addEventListener("dragend", e => { const box = e.target.closest(".muscle.custom"); if (box) box.classList.remove("dragging"); });
     const muscleModal = document.getElementById("muscleManagerModal");
     const muscleManagerList = document.getElementById("muscleManagerList");
     const customMuscleFeedback = document.getElementById("customMuscleFeedback");
@@ -3580,12 +2907,9 @@
         : "";
     }
 
-    musclePicker.addEventListener("pointerdown", () => { suppressMuscleClick = false; });
-
     musclePicker.addEventListener("click", event => {
       const box = event.target.closest(".muscle");
       if (!box) return;
-      if (suppressMuscleClick) { suppressMuscleClick = false; return; }
 
       const id = box.dataset.muscle;
       setFocus(focusedMuscle === id ? null : id);
@@ -3710,3 +3034,4 @@
 
 </body>
 
+</html>
