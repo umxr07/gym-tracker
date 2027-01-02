@@ -273,6 +273,10 @@
       padding: 18px;
     }
 
+    #muscleManagerModal {
+      z-index: 1001;
+    }
+
     .muscle-modal.open {
       display: flex;
     }
@@ -1365,59 +1369,6 @@
     </div>
 
 
-    <!-- MUSCLE SELECTOR -->
-
-    <div class="section">
-
-      <div class="section-title">
-        Select muscle group
-      </div>
-
-      <div class="muscle-boxes">
-
-        <div class="muscle legs" draggable="true" data-muscle="legs">
-          Legs
-        </div>
-
-        <div class="muscle chest" draggable="true" data-muscle="chest">
-          Chest
-        </div>
-
-        <div class="muscle shoulders" draggable="true" data-muscle="shoulders">
-          Shoulders
-        </div>
-
-        <div class="muscle triceps" draggable="true" data-muscle="triceps">
-          Triceps
-        </div>
-
-        <div class="muscle back" draggable="true" data-muscle="back">
-          Back
-        </div>
-
-        <div class="muscle biceps" draggable="true" data-muscle="biceps">
-          Biceps
-        </div>
-
-        <div class="muscle all" draggable="true" data-muscle="all">
-          All
-        </div>
-
-      </div>
-      <div id="focusNote" class="focus-note" role="status" aria-live="polite"></div>
-      <div class="custom-muscle-tools">
-        <input id="customMuscleName" type="text" maxlength="24" placeholder="Custom muscle group name">
-        <button id="addCustomMuscle" type="button">+ Add group</button>
-        <button id="manageCustomMuscles" type="button">Manage</button>
-      </div>
-      <div class="custom-muscle-note">Each new group gets a random color. Manage groups anytime.</div>
-      <div id="customMuscleFeedback" class="custom-muscle-note" role="status" aria-live="polite"></div>
-
-
-
-    </div>
-
-
     <!-- CUSTOM MUSCLE GROUPS MANAGER -->
     <div id="muscleManagerModal" class="muscle-modal" aria-hidden="true">
       <div class="muscle-modal-backdrop" data-close-muscle-modal></div>
@@ -1447,6 +1398,13 @@
           <button type="button" class="muscle-modal-close" data-close-day-picker aria-label="Close">×</button>
         </header>
         <div id="dayPickerList" class="day-picker-list"></div>
+      <div class="custom-muscle-tools">
+        <input id="customMuscleName" type="text" maxlength="24" placeholder="Custom muscle group name">
+        <button id="addCustomMuscle" type="button">+ Add group</button>
+        <button id="manageCustomMuscles" type="button">Manage</button>
+      </div>
+      <div class="custom-muscle-note">Each new group gets a random color. Manage groups anytime.</div>
+      <div id="customMuscleFeedback" class="custom-muscle-note" role="status" aria-live="polite"></div>
         <footer class="muscle-modal-footer day-picker-footer">
           <button type="button" class="day-option" data-close-day-picker>Cancel</button>
           <button type="button" id="dayPickerOk" class="muscle-modal-done">OK</button>
@@ -1524,6 +1482,53 @@
 
       <div class="calendar" id="calendar">
       </div>
+
+    </div>
+
+
+    <!-- MUSCLE SELECTOR -->
+
+    <div class="section">
+
+      <div class="section-title">
+        Select muscle group
+      </div>
+
+      <div class="muscle-boxes">
+
+        <div class="muscle legs" draggable="true" data-muscle="legs">
+          Legs
+        </div>
+
+        <div class="muscle chest" draggable="true" data-muscle="chest">
+          Chest
+        </div>
+
+        <div class="muscle shoulders" draggable="true" data-muscle="shoulders">
+          Shoulders
+        </div>
+
+        <div class="muscle triceps" draggable="true" data-muscle="triceps">
+          Triceps
+        </div>
+
+        <div class="muscle back" draggable="true" data-muscle="back">
+          Back
+        </div>
+
+        <div class="muscle biceps" draggable="true" data-muscle="biceps">
+          Biceps
+        </div>
+
+        <div class="muscle all" draggable="true" data-muscle="all">
+          All
+        </div>
+
+      </div>
+      <div id="focusNote" class="focus-note" role="status" aria-live="polite"></div>
+
+
+
 
     </div>
 
@@ -3482,10 +3487,10 @@
     const customPalette = ["#ff6b6b", "#ffa94d", "#ffd43b", "#69db7c", "#38d9a9", "#4dabf7", "#748ffc", "#b197fc", "#f783ac", "#e599f7", "#63e6be", "#a9e34b"];
     function randomMuscleColor() { return customPalette[Math.floor(Math.random() * customPalette.length)]; }
     function openMuscleManager() { renderMuscleManager(); muscleModal.classList.add("open"); muscleModal.setAttribute("aria-hidden", "false"); }
-    function closeMuscleManager() { muscleModal.classList.remove("open"); muscleModal.setAttribute("aria-hidden", "true"); }
+    function closeMuscleManager() { muscleModal.classList.remove("open"); muscleModal.setAttribute("aria-hidden", "true"); if (pickerDay !== null) renderPickerOptions(pickedMuscles()); }
     function renderMuscleManager() {
       muscleManagerList.innerHTML = "";
-      if (!customMuscles.length) { muscleManagerList.innerHTML = '<div class="muscle-manager-empty">No custom groups yet. Add one from the page.</div>'; return; }
+      if (!customMuscles.length) { muscleManagerList.innerHTML = '<div class="muscle-manager-empty">No custom groups yet. Add one from the day popup.</div>'; return; }
       customMuscles.forEach(g => {
         const row = document.createElement("div"); row.className = "muscle-manager-row"; row.dataset.id = g.id;
         const dot = document.createElement("span"); dot.className = "muscle-manager-dot"; dot.style.background = g.color;
@@ -3516,8 +3521,9 @@
       if (!name) { customMuscleFeedback.textContent = "Enter a muscle group name first."; input.focus(); return; }
       if (Object.values(muscles).some(m => m.name.toLowerCase() === name.toLowerCase())) { customMuscleFeedback.textContent = "This group already exists."; return; }
       customMuscles.push({ id: "custom_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name, color: randomMuscleColor() });
-      saveCustomMuscles(); renderCustomMuscles(); updateProgress(); input.value = ""; customMuscleFeedback.textContent = "Group added.";
+      const picked = pickedMuscles(); saveCustomMuscles(); renderCustomMuscles(); updateProgress(); renderPickerOptions([...picked, customMuscles[customMuscles.length - 1].id]); input.value = ""; customMuscleFeedback.textContent = "Group added.";
     });
+    document.getElementById("customMuscleName").addEventListener("keydown", e => { if (e.key === "Enter") document.getElementById("addCustomMuscle").click(); });
     document.getElementById("manageCustomMuscles").addEventListener("click", openMuscleManager);
     document.getElementById("closeMuscleManager").addEventListener("click", closeMuscleManager);
     muscleModal.querySelectorAll("[data-close-muscle-modal]").forEach(el => el.addEventListener("click", closeMuscleManager));
@@ -3602,12 +3608,25 @@
     function openDayPicker(dayNumber) {
       setFocus(null);
       pickerDay = dayNumber;
-      const saved = workoutData[dayNumber] || [];
 
       document.getElementById("dayPickerTitle").textContent =
         new Date(viewedYear, viewedMonth, dayNumber)
           .toLocaleDateString("default", { weekday: "long", day: "numeric", month: "long" });
 
+      document.getElementById("customMuscleName").value = "";
+      document.getElementById("customMuscleFeedback").textContent = "";
+      renderPickerOptions(workoutData[dayNumber] || []);
+
+      dayPicker.classList.add("open");
+      dayPicker.setAttribute("aria-hidden", "false");
+    }
+
+    function pickedMuscles() {
+      return [...dayPickerList.querySelectorAll('[aria-pressed="true"]')]
+        .map(option => option.dataset.muscle);
+    }
+
+    function renderPickerOptions(selected) {
       dayPickerList.innerHTML = "";
       Object.entries(muscles).forEach(([id, muscle]) => {
         const option = document.createElement("button");
@@ -3616,15 +3635,12 @@
         option.dataset.muscle = id;
         option.textContent = muscle.name;
         option.style.setProperty("--c", muscle.color || `var(--${id})`);
-        option.setAttribute("aria-pressed", String(saved.includes(id)));
+        option.setAttribute("aria-pressed", String(selected.includes(id)));
         option.addEventListener("click", () => {
           option.setAttribute("aria-pressed", String(option.getAttribute("aria-pressed") !== "true"));
         });
         dayPickerList.appendChild(option);
       });
-
-      dayPicker.classList.add("open");
-      dayPicker.setAttribute("aria-hidden", "false");
     }
 
     function closeDayPicker() {
@@ -3636,8 +3652,7 @@
     document.getElementById("dayPickerOk").addEventListener("click", () => {
       if (pickerDay === null) return;
 
-      const picked = [...dayPickerList.querySelectorAll('[aria-pressed="true"]')]
-        .map(option => option.dataset.muscle);
+      const picked = pickedMuscles();
 
       // Same falling-dots effect for anything that was unticked
       document.querySelectorAll(`.day[data-day="${pickerDay}"] .workout-tag`)
@@ -3656,7 +3671,7 @@
 
     dayPicker.querySelectorAll("[data-close-day-picker]")
       .forEach(el => el.addEventListener("click", closeDayPicker));
-    document.addEventListener("keydown", e => { if (e.key === "Escape" && pickerDay !== null) closeDayPicker(); });
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && pickerDay !== null && !muscleModal.classList.contains("open")) closeDayPicker(); }, true);
 
     /* =========================
        START APP
