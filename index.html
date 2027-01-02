@@ -438,6 +438,28 @@
       gap: 9px;
     }
 
+    @media(max-width:700px) {
+      .day-picker-list {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 7px;
+      }
+
+      .day-picker-list .day-option {
+        padding: 8px 4px;
+        font-size: 12px;
+        position: relative;
+      }
+
+      /* tick sits in the corner so long names stay on one line */
+      .day-picker-list .day-option[aria-pressed="true"]::before {
+        content: "✓";
+        position: absolute;
+        top: 1px;
+        right: 5px;
+        font-size: 9px;
+      }
+    }
+
     .focus-note {
       margin-top: 10px;
       color: var(--text);
